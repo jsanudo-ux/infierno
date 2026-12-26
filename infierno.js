@@ -61,5 +61,5 @@ function dinero(S){
 // Lo que tiene que superar el que reparte: la más baja de los demás (si empata, también pierde)
 const liston=S=>Math.min(...vivos(S).filter(i=>i!==S.d).map(i=>S.p[i].c.n));
 const maquina=(S,p)=>p===S.d?S.p[p].c.n<=liston(S):!S.p[p].ok&&S.p[p].c.n<(Math.random()<.5?5:6);
-return {nombre:'Infierno',min:2,max:12,empieza,aplica,vivos,der,izq,bloq,puedeTocar,maquina,liston,puntos,opciones,OPC,bote,dinero};
+return {id:'infierno',nombre:'Infierno',min:2,max:12,altas:[12,11,10],mesas:[3,4,5,6],falta:n=>n<2?'Falta alguien más':'',gano:(S,i)=>S.g===i,empieza,aplica,vivos,der,izq,bloq,puedeTocar,maquina,liston,puntos,opciones,OPC,bote,dinero};
 })();

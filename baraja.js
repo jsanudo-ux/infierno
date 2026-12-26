@@ -123,7 +123,7 @@ function rey(s){const c=P[s];let pel='';for(let i=0;i<9;i++)pel+=ray(`M${84+i*4}
  +[[62,45],[138,45],[100,13]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="${c.g}" stroke="${L}" stroke-width="1.200"/>`).join('')+masa('M100 40l8 13-8 13-8-13z',c.t,1.300)+ray('M97 52l3-6','#fff',1.500)+[82,100,118].map(x=>`<circle cx="${x}" cy="${x===100?77:79}" r="2.600" fill="#fff6d8" stroke="${L}"/>`).join('')
  +masa('M160 200C174 206 176 222 170 238L156 234C156 222 152 212 146 206Z','url(#hierro)')+arma(s,162)+puno(38,240,-1)
 }
-const FIGURAS={};
+const FIGURAS={},coronita=()=>'';let traje='';
 function sota(s){const c=P[s];const ala='M74 160C50 120 34 82 14 60 18 92 12 116 13 146 22 138 28 142 30 158 38 150 46 156 48 174 58 166 66 170 74 182Z';
  return esp(masa(ala,`url(#t-${s})`)+ray('M74 164C52 126 34 88 15 64M74 168C46 144 28 142 14 146M74 172C54 158 40 156 30 158',L,2)+ray('M74 164C52 126 34 88 15 64',c.g,.9))+corona(100,94,30,16,26,c.g,.45)
  +masa('M66 82C52 112 60 142 50 166 72 172 128 172 150 166 140 142 148 112 134 82Z','#2a0d14')+esp(ray('M64 104C60 128 66 146 58 162M72 110C68 132 74 148 68 164',c.t,1.500))
@@ -166,12 +166,18 @@ function numeros(s,n){const c=P[s];
   +sim(s,100,v?142:142,v?222:134)+(v?'':'')+masa('M28 252L14 262 28 272 26 284 56 278V250ZM172 252L186 262 172 272 174 284 144 278V250Z',c.u)+masa('M40 246C76 258 124 258 160 246V270C124 282 76 282 40 270Z','url(#oro)')+`<text x="100" y="271" text-anchor="middle" font-family="Almendra,Georgia,serif" font-weight="700" font-size="20" letter-spacing="1" fill="${L}">Infierno</text>`}
  const v=largo(s),h=(v?VH:RH)[n];return (v?V:R)[n].map(([x,y])=>(cl()?'':v?`<ellipse cx="${x}" cy="${y}" rx="${h*.24}" ry="${h*.5}" fill="${c.b}" opacity=".5"/>`:`<circle cx="${x}" cy="${y}" r="${h*.54}" fill="${c.b}" opacity=".5"/>`)+sim(s,x,y,h)).join('')}
 const insignia=s=>cl()?(largo(s)?sim(s,31,78,56):sim(s,33,70,38)):`<g>${largo(s)?`<rect x="15" y="49" width="30" height="62" rx="15"`:`<circle cx="33" cy="70" r="21"`} fill="${P[s].b}" stroke="#f2c24a" stroke-width="1.800"/>${largo(s)?sim(s,30,80,54):sim(s,33,70,36)}</g>`;
+const tresPalos=s=>{const v=largo(s);return (cl()?'':`<rect x="${v?15:16}" y="49" width="${v?30:34}" height="${v?150:104}" rx="15" fill="${P[s].b}" stroke="#f2c24a" stroke-width="1.800"/>`)+[0,1,2].map(i=>v?sim(s,30,76+i*48,46):sim(s,33,68+i*33,30)).join('')};
+const otraCorona=c=>traje==='rey'&&c.s==='espadas'?coronita(P[c.s],-3,66,1):'';
 const svg=(x)=>`<svg viewBox="0 0 200 304"><g style="clip-path:inset(0 round 11px)">${x}</g></svg>`;
 document.body.insertAdjacentHTML('afterbegin',defs);
 // Las tres figuras de cada palo van a las tres cartas más altas del juego (Infierno: rey, caballo, sota; brisca: as, 3, rey)
 let altas=[12,11,10];const cari=c=>FIGURAS[c.s+'-'+[12,11,10][altas.indexOf(c.n)]];
 return {P,get look(){return look},set look(v){look=v==='clasica'?v:'infierno'},set altas(v){altas=v},
- naipe:c=>svg(fondo(c.s,c.n)+'<g style="clip-path:inset(0)">'+`<svg ${cl()?'x="11" y="11" width="178" height="282" viewBox="11 11 178 282"':'x="9" y="9" width="182" height="286" viewBox="9 9 182 286"'}>${cari(c)?`<g transform="translate(94 302) scale(.9) translate(-100 -302)">${cari(c)(c.s)}</g>`:c.n===12?rey(c.s):c.n===11?caballo(c.s):c.n===10?sota(c.s):numeros(c.s,c.n)}</svg></g>`+marco(c.s,c.n)+(c.n>9||cari(c)?insignia(c.s):'')),
+ naipe:c=>{traje=!cari(c)?'':c.n===3?'tres':c.n===12&&altas[2]===12?'rey':'';const r=svg(fondo(c.s,c.n)+'<g style="clip-path:inset(0)">'+`<svg ${cl()?'x="11" y="11" width="178" height="282" viewBox="11 11 178 282"':'x="9" y="9" width="182" height="286" viewBox="9 9 182 286"'}>${cari(c)?`<g transform="translate(94 302) scale(.9) translate(-100 -302)">${cari(c)(c.s)}${otraCorona(c)}</g>`:c.n===12?rey(c.s):c.n===11?caballo(c.s):c.n===10?sota(c.s):numeros(c.s,c.n)}</svg></g>`+marco(c.s,c.n)+(traje==='tres'?tresPalos(c.s):c.n>9||cari(c)?insignia(c.s):''));traje='';return r},
+ // Carta para la mesa: número grande, que se lee aunque sea pequeña
+ ficha:c=>{const f=cari(c)||(c.n>9?(c.n===12?rey:c.n===11?caballo:sota):null),q=cl()?TC[c.s][0]:'#fff3c4',b=cl()?'#fdf5e0':L,h=largo(c.s)?1.5:1;traje=!cari(c)?'':c.n===3?'tres':c.n===12&&altas[2]===12?'rey':'';
+  const t=(x,y,z)=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="Almendra,Georgia,serif" font-weight="700" font-size="${z}" fill="${q}" stroke="${b}" stroke-width="14" stroke-linejoin="round" paint-order="stroke">${c.n}</text>`;
+  const r=svg(fondo(c.s,2)+(f?`<g transform="translate(112 312) scale(.9) translate(-100 -302)">${f(c.s)}${otraCorona(c)}</g>`+t(c.n>9?54:42,88,96)+sim(c.s,42,h>1?152:138,h>1?104:74):t(100,122,140)+sim(c.s,100,214,h>1?160:128))+`<rect x="4" y="4" width="192" height="296" rx="9" fill="none" stroke="${cl()?TC[c.s][0]:'#f2c24a'}" stroke-width="7"/>`);traje='';return r},
  // Cara suelta para los jugadores: 'oros-12'
  humanas:Object.keys(FIGURAS).length>0,
  cara:k=>{const [s,n]=k.split('-'),f=FIGURAS[k]||(n==='12'?rey:n==='11'?caballo:sota);return `<svg viewBox="4 62 180 180" aria-hidden="true"><rect y="40" width="200" height="220" fill="${cl()?TC[s][1]:`url(#f-${s})`}"/><g transform="translate(94 302) scale(.9) translate(-100 -302)">${f(s)}</g></svg>`},
