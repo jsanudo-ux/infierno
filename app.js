@@ -1,0 +1,222 @@
+{
+const $=i=>document.getElementById(i),J=Infierno,BOTS=['Lola','Curro','Pili','Manolo','Reme'],NOM={1:'as',10:'sota',11:'caballo',12:'rey'};
+const nom=c=>(NOM[c.n]||c.n)+' de '+c.s,lanom=c=>(c.n===10?'la ':'el ')+nom(c),semilla=()=>Math.floor(Math.random()*2e9);
+const memo={},lee=k=>{try{return localStorage.getItem('infierno-'+k)??memo[k]??null}catch{return memo[k]??null}},guarda=(k,v)=>{memo[k]=v;try{localStorage.setItem('infierno-'+k,v)}catch{}};
+const MIRA=6000,TURNO=30000,AUSENTE=7000,DIABLO=2900;
+let S=null,yo=-1,red=null,sala=null,gente=[],T,priv='',msg='',desde=0,mira=0,tapado=0,rankDesde=0,marca={},conecta=true,elige=4,opc=J.opciones({e:100}),mandado='',susto=0,alza=0,gira=0;
+const id=lee('id')||Math.random().toString(36).slice(2,10);guarda('id',id);
+const ver=q=>{for(const k of ['inicio','sala','app'])$(k).hidden=k!==q};
+/* ---------- sucesos ---------- */
+const quien=(i,m=true)=>i===yo?(m?'Tú':'tú'):S.p[i].name;
+function cuenta(o){ // de lo ocurrido a los textos: el público y el mío
+  if(!o)return;const y=o.p===yo;
+  if(o.k==='reparte'){priv='';msg=S.d===yo?'Repartes tú.':S.p[S.d].name+' reparte.'}
+  else if(o.k==='toque'){if(y)priv='Has tocado a '+S.p[o.a].name+'. Nadie más lo sabe.'}
+  else if(o.k==='queda')msg=y?'Te la quedas.':S.p[o.p].name+' se la queda.';
+  else if(o.k==='mazo'){msg=y?'Cambias con el mazo.':S.p[o.p].name+' cambia con el mazo.';if(y)priv='Del mazo te ha tocado '+lanom(o.coge)+'.'}
+  else if(o.k==='pasa'){
+    msg=y?'Se la pasas a '+S.p[o.r].name+'.':o.r===yo?S.p[o.p].name+' te la pasa a ti.':S.p[o.p].name+' se la pasa a '+S.p[o.r].name+'.';
+    if(y)priv='Has dado '+lanom(o.da)+' y recibes '+lanom(o.coge)+'.';
+    if(o.r===yo)priv='Tenías '+lanom(o.coge)+' y ahora tienes '+lanom(o.da)+'.';
+  }
+}
+function final(){
+  if(S.repite)return 'Empate total: se repite la mano.';
+  const l=S.pierden,q=l.filter(i=>i!==yo).map(i=>S.p[i].name),junta=q.length>1?q.slice(0,-1).join(', ')+' y '+q.at(-1):q[0],con=', con '+(S.min===10?'una ':'un ')+(NOM[S.min]||S.min)+'.';
+  let t=l.includes(yo)?(q.length?'Pierdes tú, y también '+junta:'Pierdes tú')+con:(q.length>1?'Pierden ':'Pierde ')+junta+con;
+  if(S.diablo&&S.f==='fin')t+=' El diablo la cobra doble.';
+  if(S.f==='gana')t+=S.g===yo?' ¡Has ganado la partida!':' Gana '+S.p[S.g].name+'.';return t;
+}
+function suceso(e,vivo=true){
+  let o=null;
+  if(e.k==='c')Baraja.look=e.b;
+  else if(e.k==='j'){if(!gente.some(g=>g.id===e.i)&&gente.length<J.max){let n=e.n,k=2;while(gente.some(g=>g.name===n))n=e.n+' '+k++;gente.push({id:e.i,name:n})}}
+  else if(e.k==='q')gente=gente.filter(g=>g.id!==e.i);
+  else if(e.k==='o'){if(!S)opc=J.opciones(e.o)}
+  else if(e.k==='s'){if((!S||S.f==='gana')&&gente.length>=J.min){if(e.o)opc=J.opciones(e.o);S=J.empieza(gente,e.s,opc);yo=S.p.findIndex(x=>x.id===id);o={k:'reparte'}}}
+  else if(S)o=J.aplica(S,e);
+  if(o){cuenta(o);if(o.k!=='toque')desde=Date.now();
+    if(o.k==='reparte'){mira=Date.now()+(red?MIRA:S.diablo?DIABLO:0);if(vivo&&S.diablo)susto=Date.now()+DIABLO}
+    lado=!vivo?'':o.k==='pasa'?(o.r===yo?'izq':o.p===yo?'der':''):'';
+    // final de mano: se ve tu carta, salen todas boca abajo, se levantan de golpe y luego se sabe quién pierde
+    alza=S.f!=='turno'&&vivo&&o.k!=='reparte'?Date.now()+(lado||o.p===yo?1900:1000):0;gira=alza&&alza+2300;tapado=gira&&gira+3200;rankDesde=tapado&&tapado+(S.p.some(x=>x.fuera===S.h)?3700:2900);
+    if(S.f==='gana'&&!S.sumado){S.sumado=true;const eu=J.dinero(S);J.puntos(S).forEach((q,i)=>{const m=marca[S.p[i].id]??={name:S.p[i].name,pts:0,par:0,eur:0};m.pts+=q;m.par++;m.eur+=eu[i]});if(vivo&&S.g===yo&&S.o.e)setTimeout(llueve,Math.max(0,tapado+600-Date.now()))}}
+  if(vivo)sigue();
+}
+const manda=(e,vale)=>red?red.manda(e,vale):suceso(e);
+/* ---------- marcha de la partida ---------- */
+const limite=()=>Math.max(desde,mira)+(S.p[S.t].aus?AUSENTE:TURNO);
+function juega(v){if(!S||S.f!=='turno'||S.t!==yo||Date.now()<mira)return;const h=S.h,m=h+'/'+yo;if(mandado===m)return;mandado=m;
+  if(red)pinta();manda({k:'m',h,p:yo,v:v?1:0},()=>S.h===h&&S.t===yo&&S.f==='turno')}
+function toca(){const h=S.h;if(J.puedeTocar(S,yo))manda({k:'t',h,p:yo},()=>S.h===h&&J.puedeTocar(S,yo))}
+function otra(){const h=S.h;manda({k:'n',h,s:semilla()},()=>S.h===h&&S.f==='fin')}
+function empieza(o){manda({k:'s',s:semilla(),...(o?{o}:{})},()=>!S||S.f==='gana')}
+function sigue(){
+  clearTimeout(T);
+  if(red&&!S){pintaSala();return}
+  if(!S)return;ver('app');pinta();const a=Date.now();
+  {const q=[alza,gira,tapado,rankDesde].find(x=>x>a);if(q){T=setTimeout(sigue,q-a+20);return}}
+  if(S.f!=='turno')return;
+  const p=S.t,h=S.h;
+  if(!red&&a<mira){T=setTimeout(sigue,mira-a+20);return}
+  if(!red){if(p!==yo){for(const i of J.vivos(S))if(i!==yo&&J.puedeTocar(S,i))J.aplica(S,{k:'t',h,p:i});
+      T=setTimeout(()=>suceso({k:'m',h,p,v:J.maquina(S,p)?1:0}),J.puedeTocar(S,yo)&&J.izq(S,yo)===p?4500:S.p[yo].c?1700+Math.random()*700:900)}
+    else for(const i of J.vivos(S))if(i!==yo&&J.puedeTocar(S,i)){J.aplica(S,{k:'t',h,p:i});pinta()}
+    return}
+  if(a<mira){T=setTimeout(sigue,(susto>a?susto:mira)-a+20);return}
+  // a distancia: si se agota el tiempo, cualquiera de la mesa hace que siga (escalonados para no pisarse)
+  const orden=p===yo?0:1+((yo<0?S.p.length:yo)-p+S.p.length)%S.p.length;
+  T=setTimeout(()=>{if(S.h===h&&S.t===p&&S.f==='turno')manda({k:'x',h,p},()=>S.h===h&&S.t===p&&S.f==='turno');T=setTimeout(sigue,3000)},Math.max(0,limite()-a)+orden*900);
+}
+/* ---------- dibujo de la partida ---------- */
+const carta=(c,cls='')=>`<div class="c ${cls}" role="img" aria-label="${c?nom(c):'Carta tapada'}">${c?Baraja.naipe(c):Baraja.dorso()}</div>`;
+const vidas=v=>`<div class="v" role="img" aria-label="${v===1?'Le queda 1 mano':'Le quedan '+v+' manos'}"><svg class="${v?'':'x'}"><use href="#llama"/></svg>${v}</div>`;
+let ult='',lado='',dx=0;
+const quieto=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function pon(c,cls,k){
+  const m=$('mia'),old=m.querySelector('.c'),h=k+cls;
+  if(h===m.dataset.h)return;const cambia=k!==ult;
+  if(!cambia){old.className='c '+cls;m.dataset.h=h;return}
+  ult=k;m.dataset.h=h;m.innerHTML=carta(c,cls);const n=m.firstChild,x=lado==='izq'?'-110vw':'110vw';
+  if(!quieto()){
+    if(lado&&old){old.style.transform='';m.append(old);old.animate([{transform:`translateX(${dx}px)`},{transform:`translateX(${x})`}],{duration:380,easing:'ease-in',fill:'forwards'}).onfinish=()=>old.remove();
+      n.animate([{transform:`translateX(${x})`},{transform:'none'}],{duration:480,delay:520,easing:'ease-out',fill:'backwards'})}
+    else n.animate([{transform:'rotateY(90deg)'},{transform:'none'}],{duration:350})}
+  lado='';dx=0;
+}
+/* ---------- bajada al infierno ---------- */
+const FR={3:['En la gloria','Como una rosa','Ni se despeina','Aquí se está fresquito'],2:['Empieza a hacer calor','Sudando la gota gorda','Se abanica, por si acaso','Ya huele a humo'],
+ 1:['Con un pie en el infierno','El diablo pregunta por su nombre','Le están guardando silla abajo','Más quemazón que la paella del domingo'],ya:['¡Al fuego!','¡A la caldera!','¡Barbacoa!','Saluda a Lucifer de nuestra parte'],0:['Echando leña al fuego','Tostándose a fuego lento','Pide un ventilador','Mirando desde la caldera']};
+const euros=c=>(c%100?(c/100).toFixed(2).replace('.',','):c/100)+' €',signo=c=>(c>0?'+':c<0?'−':'')+euros(Math.abs(c));
+const frase=(k,i)=>FR[k][(S.h*3+i*5)%FR[k].length];
+const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fila=(cls,i,n,izq,txt,der)=>`<div class="r ${cls} ${i===yo?'yo':''}" style="animation-delay:${n*70}ms">${izq}<div><b>${esc(quien(i))}</b><span>${txt}</span></div>${der}</div>`;
+// Quién paga a quién, contando todas las partidas de la mesa
+function cuentas(varias){
+  const l=Object.entries(marca).map(([i,m])=>({n:i===id?'Tú':m.name,yo:i===id,e:m.eur})),D=l.filter(x=>x.e<0).sort((a,b)=>a.e-b.e),H=l.filter(x=>x.e>0).sort((a,b)=>b.e-a.e),r=[];
+  if(!l.some(x=>x.e))return S.o.e?'<h3>Cuentas</h3><div class="cu">Estáis en paz. Nadie debe nada.</div>':'';
+  while(D.length&&H.length){const d=D[0],h=H[0],c=Math.min(-d.e,h.e);r.push(h.yo?`${esc(d.n)} <b>te paga ${euros(c)}</b>`:`${d.yo?'<b>Pagas</b>':esc(d.n)+' paga'} <b>${euros(c)}</b> a ${esc(h.n)}`);d.e+=c;h.e-=c;if(!d.e)D.shift();if(!h.e)H.shift()}
+  return `<h3>${varias?'Cuentas de todas las partidas':'Cuentas'}</h3><div class="cu">${r.join('<br>')}</div>`;
+}
+function llueve(){if(quieto()||!S||S.f!=='gana')return;$('lluvia').innerHTML=Array.from({length:22},(_,i)=>`<svg style="left:${(i*37)%96}%;animation-delay:${(i*83)%900}ms"><use href="#euro"/></svg>`).join('');setTimeout(()=>$('lluvia').replaceChildren(),3200)}
+const calor=v=>!v?0:v<=S.o.v*.3||v===1?1:v<=S.o.v*.6?2:3;
+/* ---------- levantar las cartas ---------- */
+let puesto='';
+function levanta(a){
+  const e=$('alza'),k=S.h+S.p[0].id+alza;
+  if(k!==puesto){puesto=k;e.className='';const l=S.p.map((_,i)=>i).filter(i=>S.p[i].c),n=l.length,W=e.clientWidth,H=e.clientHeight;let w=0,co=1;
+    for(let c=1;c<=n;c++){const f=Math.ceil(n/c),x=Math.min((W-12*(c-1))/c,((H-8*(f-1))/f-26)*5/7.6);if(x>w){w=x;co=c}}
+    e.style.setProperty('--w',Math.floor(Math.min(w*.97,190))+'px');e.style.gridTemplateColumns=`repeat(${co*2},auto)`;const sobra=n%co;
+    e.innerHTML=l.map((i,j)=>{const x=S.p[i],p=S.pierden.includes(i);return `<div class="lv ${p?'pi':''} ${x.fuera===S.h?'fin':''}" style="animation-delay:${j*70}ms;grid-column:${sobra&&j===n-sobra?co-sobra+1:'auto'}/span 2"><div class="dos">${carta(null,'d')}${carta(x.c,'f')}</div><b data-m=" ${p&&!S.repite?'−'+(x.va-x.v):''}">${esc(quien(i))}</b></div>`}).join('');
+    void e.offsetWidth}
+  e.classList.toggle('gira',a>=gira);e.classList.toggle('sabe',a>=tapado);
+}
+$('alza').onclick=()=>{if(S&&S.f!=='turno'&&Date.now()>=tapado){rankDesde=0;alza=0;sigue()}};
+function clasifica(){
+  const cayo=i=>S.pierden.includes(i)&&!S.repite,orden=(a,b)=>S.p[a].v-S.p[b].v||cayo(b)-cayo(a)||S.p[a].c.n-S.p[b].c.n;
+  if(S.f==='fin'){
+    const ar=J.vivos(S).sort(orden),ya=S.p.map((_,i)=>i).filter(i=>!S.p[i].v).sort((a,b)=>S.p[b].k-S.p[a].k);let n=0;
+    return `<h2>¿Quién cae primero?</h2>`+ar.map(i=>fila('v'+calor(S.p[i].v),i,n++,carta(S.p[i].c),S.p[i].v===1?'A una mano del infierno':frase(calor(S.p[i].v),i)+(cayo(i)?(S.diablo?' · ha perdido, y vale doble':' · ha perdido'):''),vidas(S.p[i].v))).join('')
+     +(ya.length?`<h3>Ya en la caldera</h3>`+ya.map(i=>fila('v0',i,n++,S.p[i].c?carta(S.p[i].c):'<div class="pos">✕</div>',frase(S.p[i].fuera===S.h?'ya':0,i),'')).join(''):'');
+  }
+  const q=J.puntos(S),eu=J.dinero(S),is=S.p.map((_,i)=>i).sort((a,b)=>q[b]-q[a]),var1=Object.values(marca).some(m=>m.par>1);let n=0;
+  const premio=(k,t,f)=>{const m=Math.max(...S.p.map(x=>x.st[k]||0));if(m<1)return '';const g=S.p.map((x,i)=>i).filter(i=>S.p[i].st[k]===m);return g.length>2?'':`<div class="pr" style="animation-delay:${(++n)*70}ms"><b>${t}:</b> ${g.map(i=>esc(quien(i,false))).join(' y ').replace(/^t/,'T')}. ${f(m)}</div>`};
+  const ve=(m,a='vez',b='veces')=>m+' '+(m===1?a:b);
+  return `<h2>${S.g===yo?'¡Te has salvado!':'Se salva '+esc(S.p[S.g].name)}</h2>`+is.map(i=>{const m=marca[S.p[i].id],pos=1+is.filter(j=>q[j]>q[i]).length;return fila(i===S.g?'v2':'',i,n++,`<div class="pos">${pos}º</div>`,i===S.g?(S.o.e?'Trinca el bote de '+euros(J.bote(S)):'Se salva: le '+(S.p[i].v===1?'quedaba ':'quedaban ')+ve(S.p[i].v,'mano','manos')):'Cae en el reparto '+S.p[i].fuera,S.o.e?`<div class="pts ${eu[i]<0?'mal':''}">${signo(eu[i])}${var1&&m?`<small>${signo(m.eur)} hoy</small>`:''}</div>`:`<div class="pts">+${q[i]}${var1&&m?`<small>${m.pts} en total</small>`:''}</div>`)}).join('')+cuentas(var1)
+   +`<h3>Premios de la partida</h3>`+premio('toca','Pata larga',m=>ve(m,'toque','toques')+' bajo la mesa. Ahora ya lo sabéis.')+premio('blo','Espinilla morada',m=>ve(m,'golpe recibido','golpes recibidos')+' en la pierna.')+premio('as','Imán de ases',m=>ve(m,'mano acabada','manos acabadas')+' con un as.')+premio('dia','Ojito derecho del diablo',m=>ve(m,'mano del diablo perdida','manos del diablo perdidas')+'.')+premio('pasa','Patata caliente',m=>ve(m,'carta quitada','cartas quitadas')+' de encima.')+premio('queda','De piedra',m=>ve(m)+' sin soltar la carta.');
+}
+let pint='',barra='';
+function pinta(){
+  const a=Date.now(),cubre=tapado>a,fin=S.f!=='turno'&&!cubre,y=yo<0?null:S.p[yo],mio=S.f==='turno'&&S.t===yo,esp=mio&&a<mira,b=mio&&J.bloq(S,yo);
+  pon(y?.c,fin&&S.pierden.includes(yo)?'lose':'',y?.c?nom(y.c)+S.h:'fuera');
+  const rk=S.f!=='turno'&&a>=rankDesde,kr=rk?S.f+S.h+'/'+(S.p[0].id)+yo:'';const al=S.f!=='turno'&&alza&&a>=alza&&!rk;$('mia').hidden=rk||al;$('alza').hidden=!al;$('app').classList.toggle('lev',!!al);if(al)levanta(a);$('rank').hidden=!rk;if(kr!==pint){pint=kr;$('rank').innerHTML=rk?clasifica():'';$('rank').scrollTop=0}
+  $('yo').innerHTML=y?vidas(cubre?y.va:y.v):'';
+  $('diablo').hidden=susto<=a||S.f!=='turno';$('app').classList.toggle('dia',!!S.diablo&&S.f!=='gana');
+  $('mesa').textContent=[S.f==='gana'&&!cubre?'':S.diablo?'¡Mano del diablo!':'A '+S.o.v+' manos',S.o.e?'Bote: '+euros(J.bote(S)):''].filter(Boolean).join(' · ');
+  $('msg').textContent=!conecta&&red?'Sin conexión. Reconectando…':fin?final():S.f==='turno'&&a<mira?(S.d===yo?'Repartes tú.':S.p[S.d].name+' reparte.'):al?(a<gira?'¡Arriba las cartas!':'¿Quién tiene la más baja?'):mio?'Te toca':msg+(S.f==='turno'&&red&&!cubre?' Juega '+S.p[S.t].name+'.':'');
+  $('mia').classList.toggle('toque',b&&!esp);
+  const puede=J.puedeTocar(S,yo);
+  $('priv').textContent=fin?(yo>=0&&y.fuera===S.h?'¡Al fuego! Has perdido todas tus manos.':S.f==='gana'?'Se han repartido '+S.h+' veces.':''):!y?'La partida ya había empezado. Entras en la siguiente.':!y.c?'Estás fuera. Puedes esperar a ver quién gana.':puede?'Tienes un rey. Toca a '+S.p[J.izq(S,yo)].name+' antes de que juegue.':a<mira&&!cubre?(priv||'Mira tu carta. Empieza '+quien(S.t,false)+'.'):b?'Te han tocado con la pierna: no puedes pasarla. Disimula.':mio?(priv||(S.d===yo?'Repartes tú: puedes cambiarla por una del mazo.':'Quédatela o deslízala a la derecha.')):al?'':priv;
+  const B=[],ya=mandado===S.h+'/'+yo;
+  if(mio&&!esp&&!cubre)B.push(['Me la quedo',()=>juega(false),'sun',ya],[S.d===yo?'Cambio con el mazo':'La paso a '+S.p[J.der(S,yo)].name,()=>juega(true),'',b||ya]);
+  else if(puede)B.push(['Tocar a '+S.p[J.izq(S,yo)].name,toca,'sun']);
+  else if(rk&&S.f==='fin')B.push(['Repartir',otra,'sun']);
+  else if(rk&&S.f==='gana')B.push(['Otra partida',()=>red?empieza():solo(S.p.length,true),'sun'],...(!red||gente[0]?.id===id?[['Cambiar apuesta',()=>abre('otra')]]:[]));
+  $('btns').replaceChildren(...B.map(([t,f,c,d])=>{const e=document.createElement('button');e.textContent=t;e.onclick=f;e.className=c;e.disabled=!!d;return e}));
+  const kb=red&&S.f==='turno'&&a>=mira?S.h+'/'+S.t:'';
+  if(kb!==barra){barra=kb;$('barra').replaceChildren();if(kb){const i=document.createElement('i'),tot=limite()-Math.max(desde,mira),q=Math.max(0,limite()-a);$('barra').append(i);i.animate([{transform:`scaleX(${q/tot})`},{transform:'scaleX(0)'}],{duration:q,fill:'forwards'})}}
+}
+/* ---------- deslizar para pasar ---------- */
+{const m=$('mia');let x0=null;const puede=()=>S&&S.f==='turno'&&S.t===yo&&Date.now()>=mira&&!J.bloq(S,yo)&&mandado!==S.h+'/'+yo;
+m.onpointerdown=e=>{if(puede()){x0=e.clientX;m.setPointerCapture(e.pointerId)}};
+m.onpointermove=e=>{if(x0!==null)m.firstChild.style.transform=`translateX(${Math.max(0,e.clientX-x0)}px)`};
+m.onpointerup=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(d>90&&puede()){dx=d;juega(true)}else m.firstChild.style.transform=''};
+m.onpointercancel=()=>{x0=null;m.firstChild.style.transform=''}}
+/* ---------- inicio y sala ---------- */
+// La clave de la familia viaja detrás de # (no llega al servidor): #CODIGO.clave
+const deHash=()=>{const [c,k='']=location.hash.slice(1).split('.');return {c:/^[a-z]{5}$/i.test(c)?c.toUpperCase():'',k:/^[\w-]{22}$/.test(k)?k:''}};
+let clave=typeof FAMILIA!=='undefined'&&FAMILIA?deHash().k||lee('clave')||'':'';
+const cola=c=>c||clave?'#'+c+(clave?'.'+clave:''):location.pathname,enlace=c=>location.origin+location.pathname+cola(c);
+async function familia(){
+  if(!clave)return;
+  try{const b=t=>Uint8Array.from(atob(t),x=>x.charCodeAt(0)),j=await(await fetch(FAMILIA)).json(),K=await crypto.subtle.importKey('raw',b(clave.replace(/-/g,'+').replace(/_/g,'/')+'=='),'AES-GCM',false,['decrypt']);
+    const F=new Function(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(j.iv)},K,b(j.d)))+';return Baraja')();
+    F.look=Baraja.look;Baraja.naipe=F.naipe;Baraja.dorso=F.dorso;Object.defineProperty(Baraja,'look',{get:()=>F.look,set:v=>{F.look=v}});Object.defineProperty(Baraja,'altas',{set:v=>{F.altas=v}});guarda('clave',clave);
+  }catch(e){if(e?.name==='OperationError'){clave='';guarda('clave','')}}
+}
+const hash=t=>{try{history.replaceState(null,'',t)}catch{}};
+function enred(){$('enred').hidden=!Red.hay();const [c,t]=(lee('mesa')||'').split('|');if(Red.hay()&&!Red.enlace()&&c&&Date.now()-t<108e5&&!$('cod').value)$('cod').value=c}
+function inicio(t=''){clearTimeout(T);red?.cierra();red=null;S=null;marca={};sala=null;gente=[];yo=-1;ult='';mandado='';conecta=true;viste(lee('look'));ver('inicio');$('err').textContent=t;enred();$('nom').value=lee('nombre')||''}
+function solo(n,sigueMarca){red=null;$('lluvia').replaceChildren();susto=0;alza=gira=0;if(!sigueMarca)marca={};rankDesde=0;S=J.empieza([{id,name:'Tú'},...BOTS.slice(0,n-1).map(b=>({id:b,name:b}))],semilla(),opc);yo=0;mandado='';ult='';mira=0;tapado=0;cuenta({k:'reparte'});sigue()}
+const trato=(o,n)=>['A '+o.v+' manos',o.e?euros(o.e)+' por cabeza'+(o.r===2?', bote 70/30':', todo para el primero'):'sin dinero'].join(' · ');
+/* ---------- manos, vidas y apuesta ---------- */
+let modo='';
+const ROT={v:x=>x,e:x=>x?euros(x):'Nada',r:x=>x===1?'Todo el primero':'70 % y 30 %'};
+function botones(caja,l,val,rot,pon){$(caja).replaceChildren(...l.map(x=>{const b=document.createElement('button');b.textContent=rot(x);b.setAttribute('aria-pressed',x===val);b.onclick=()=>{pon(x);formu();$(caja).children[l.indexOf(x)].focus()};return b}))}
+let bor=opc;
+function formu(){
+  botones('num',[3,4,5,6],elige,x=>x,x=>elige=x);for(const k in J.OPC)botones('o'+k,[...J.OPC[k]].sort((a,b)=>a-b),bor[k],ROT[k],x=>bor={...bor,[k]:x});
+  $('cR0').hidden=!bor.e;const n=modo==='solo'?elige:modo==='otra'?S.p.length:gente.length;
+  $('total').textContent=!bor.e?'Se juega a puntos.':modo==='crea'?'El bote sube '+euros(bor.e)+' por cada uno que se una.':n>1?'Bote: '+euros(n*bor.e)+' entre '+n+' jugadores.':'';$('total').hidden=!$('total').textContent;
+}
+function abre(m){modo=m;bor={...opc};$('tN').textContent={solo:'Jugar solo',crea:'Nueva partida',sala:'Manos y apuesta',otra:'Otra partida'}[m];$('go').textContent={crea:'Crear partida',sala:'Guardar'}[m]||'Repartir';$('cN0').hidden=m!=='solo';formu();$('dN').showModal();$('dN').scrollTop=0}
+async function acepta(){
+  $('dN').close();opc=bor;guarda('opc',JSON.stringify(opc));
+  if(modo==='solo'){guarda('n',elige);solo(elige)}
+  else if(modo==='otra')red?empieza(opc):solo(S.p.length,true);
+  else if(modo==='sala')red?.manda({k:'o',o:opc},()=>!S);
+  else{$('bCrea').disabled=true;$('err').textContent='';const o=opc;try{entra(await Red.crea('infierno',Baraja.look));red.manda({k:'o',o},()=>!S)}catch{$('err').textContent='No hay conexión con la mesa. Prueba otra vez.'}$('bCrea').disabled=false}
+}
+function pintaSala(){
+  ver('sala');$('clave').textContent=sala;$('cuantos').textContent=conecta?(gente.length===1?'1 persona en la mesa':gente.length+' personas en la mesa'):'Sin conexión. Reconectando…';
+  $('trato').textContent=trato(opc,gente.length);$('bCam').hidden=gente[0]?.id!==id;
+  $('gente').replaceChildren(...gente.map((g,i)=>{const l=document.createElement('li');l.textContent=g.name+(g.id===id?' (tú)':'')+(i?'':' · ha creado la partida');return l}));
+  const jefe=gente[0]?.id===id;$('bEmp').disabled=!jefe||gente.length<J.min;$('bEmp').textContent=!jefe?'Esperando a que empiece '+(gente[0]?.name||'la partida'):gente.length<J.min?'Falta alguien más':'Empezar';
+}
+function entra(c){sala=c;S=null;marca={};gente=[];yo=-1;ult='';mandado='';guarda('sala',c);guarda('mesa',c+'|'+Date.now());$('bEnv').hidden=$('cajaqr').hidden=!Red.enlace();$('tcod').textContent=Red.enlace()?'o que escriban este código':'Código para los demás móviles';hash(cola(c));
+  if(Red.enlace()){const q=qrcode(0,'M');q.addData(enlace(c));q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}
+  red=Red.entra(c,suceso,ok=>{if(ok!==conecta){conecta=ok;if(S)pinta();else if(red)pintaSala()}});
+  const n=lee('nombre');red.manda({k:'j',i:id,n},()=>!gente.some(g=>g.id===id)&&gente.length<J.max);pintaSala()}
+const nombre=()=>{const n=$('nom').value.trim().replace(/\s+/g,' ');if(!n){$('err').textContent='Escribe tu nombre.';$('nom').focus();return null}guarda('nombre',n);return n};
+$('bCrea').onclick=()=>{if(nombre())abre('crea')};$('bCam').onclick=()=>abre('sala');
+$('fUne').onsubmit=async e=>{e.preventDefault();if(!nombre())return;const c=$('cod').value.trim().toUpperCase();if(!/^[A-Z]{5}$/.test(c)){$('err').textContent='El código son 5 letras.';return}
+  try{const s=await Red.existe(c);if(!s)$('err').textContent='No hay ninguna partida con ese código.';else entra(c)}catch{$('err').textContent='No hay conexión con la mesa. Prueba otra vez.'}};
+$('bEnv').onclick=async()=>{const url=enlace(sala);try{if(navigator.share)await navigator.share({title:'Infierno',text:'Únete a la partida de Infierno. Código: '+sala,url});else{await navigator.clipboard.writeText(url);$('bEnv').textContent='Enlace copiado';setTimeout(()=>$('bEnv').textContent='Enviar enlace',1800)}}catch{}};
+$('bEmp').onclick=()=>empieza();
+$('bSal').onclick=()=>{const r=red;r.manda({k:'q',i:id});red=null;setTimeout(()=>r.cierra(),1500);guarda('mesa','');$('cod').value='';hash(cola(''));inicio()};
+$('bN').onclick=()=>{$('tS').textContent=red?'La partida sigue sin ti. Puedes volver con el código '+sala+'.':'Se perderá la partida en curso.';$('dS').showModal()};
+$('siS').onclick=()=>{$('dS').close();hash(cola(''));const c=red&&sala;inicio();if(c)$('cod').value=c};$('noS').onclick=()=>$('dS').close();
+$('bSolo').onclick=()=>abre('solo');$('cN').onclick=()=>$('dN').close();$('go').onclick=acepta;
+$('bR').onclick=$('bR0').onclick=()=>$('dR').showModal();$('cR').onclick=()=>$('dR').close();
+const viste=l=>{Baraja.look=l;$('kInf').setAttribute('aria-pressed',Baraja.look==='infierno');$('kCla').setAttribute('aria-pressed',Baraja.look==='clasica');$('abanico').innerHTML=abanico()};
+$('kInf').onclick=()=>{guarda('look','infierno');viste('infierno')};$('kCla').onclick=()=>{guarda('look','clasica');viste('clasica')};
+const abanico=()=>[['espadas',12],['copas',12],['oros',12],['bastos',12]].map(([s,n],i)=>carta({s,n}).replace('class="c "',`class="c" style="transform:translateX(-50%) rotate(${(i-1.5)*13}deg)"`)).join('');viste(lee('look'));
+{const n=+lee('n');if(n>2&&n<7)elige=n;try{const o=JSON.parse(lee('opc'));if(o)opc=J.opciones(o)}catch{}}
+Red.alListo(()=>{if(!red&&!S)enred()});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>red||!S?{}:{S,elige,opc,marca,look:Baraja.look});
+const arranca=d=>{if(d?.S){viste(d.look);S=d.S;elige=d.elige;opc=J.opciones(d.opc);marca=d.marca||{};yo=0;sigue();return}
+  const {c}=deHash();if(FAMILIA)hash(cola(c));inicio();if(Red.hay()&&c){$('cod').value=c;if(lee('nombre')&&lee('sala')===c)$('fUne').requestSubmit();else $('err').textContent='Escribe tu nombre y pulsa Unirme.'}};
+addEventListener('hashchange',()=>location.reload());
+if(clave)Promise.race([familia(),new Promise(r=>setTimeout(r,8000))]).then(()=>arranca({}));
+else hot?.ready?hot.ready(arranca):arranca(hot?.data??{});
+}
