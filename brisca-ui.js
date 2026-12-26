@@ -71,7 +71,7 @@ function resultado(){
 }
 function pinta(){
   const s=S(),a=Date.now(),vb=!!s.ult&&!s.mesa.length&&a<finB&&rec>0,rk=s.f!=='turno'&&a>=finB,mi=puedo();if(sena&&a>=sena.h)sena=null;
-  $('mia').hidden=$('alza').hidden=$('diablo').hidden=true;$('bri').hidden=rk;$('rank').hidden=!rk;$('app').classList.remove('lev','dia');$('yo').innerHTML='';
+  for(const i of ['mia','alza','diablo','cin'])$(i).hidden=true;$('bri').hidden=rk;$('rank').hidden=!rk;$('app').classList.remove('lev','dia');$('yo').innerHTML='';
   $('mazo').hidden=rk;$('mazo').className='';$('mazo').querySelector('use').setAttribute('href',`#${x.look==='clasica'?'k':'b'}-${s.pal}`);$('mazo').lastChild.textContent='Mandan '+s.pal;
   $('mesa').textContent=['Ronda '+s.ronda,marcador(),s.o.e?'Bote: '+euros(J.bote(s)):''].filter(Boolean).join(' · ');
   $('msg').textContent=!x.conecta&&x.red?'Sin conexión. Reconectando…':vb?(s.ult.g===yo()?'Te llevas la baza':s.p[s.ult.g].name+' se lleva la baza')+(s.ult.v?': +'+s.ult.v+'.':'.'):rk?(s.f==='gana'?'Fin de la partida':'Fin de la ronda '+s.ronda):s.t===yo()?'Te toca':'Juega '+s.p[s.t].name;
@@ -83,5 +83,5 @@ function pinta(){
   $('btns').replaceChildren(...B.map(([t,f,c])=>{const e=document.createElement('button');e.textContent=t;e.onclick=f;e.className=c;return e}));
   const kb=x.red&&s.f==='turno'&&a>=finB?s.h+'/'+s.t:'';if(kb!==barra){barra=kb;$('barra').replaceChildren();if(kb){const i=document.createElement('i'),q=Math.max(0,lim()-a),t=s.p[s.t].aus?AUSENTE:TURNO;$('barra').append(i);i.animate([{transform:`scaleX(${q/t})`},{transform:'scaleX(0)'}],{duration:q,fill:'forwards'})}}
 }
-return {tras,sigue,pinta,limpia(){kM=kH=kR=barra='';sel=-1;finB=rec=hasta=0;sena=null;mando=-1;$('tab').replaceChildren();$('mano').replaceChildren()}};
+return {tras,sigue,pinta,lluvia:4200,limpia(){kM=kH=kR=barra='';sel=-1;finB=rec=hasta=0;sena=null;mando=-1;$('tab').replaceChildren();$('mano').replaceChildren()}};
 };
