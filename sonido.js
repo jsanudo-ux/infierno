@@ -16,6 +16,7 @@ const T={
  golpe:t=>{soplo(t,.05,.6,3000,1000,.7);nota(t,150,.25,.6,'sine',55);soplo(t,1.1,.22,6500,5000,.5,'highpass')},
  trombon:t=>[[311,.26],[294,.26],[277,.26],[262,.95]].forEach(([f,d],i)=>{const u=t+i*.3;nota(u,f,d,.17,'sawtooth',i===3?f*.88:0,.04);nota(u,f/2,d,.2,'triangle',i===3?f*.44:0,.04)}),
  fuego:t=>{nota(t,110,.9,.7,'sine',32);soplo(t,1.7,.5,300,1500,.6,'bandpass',.25);for(let i=0;i<22;i++)soplo(t+.3+Math.random()*1.5,.02,.3,2500+Math.random()*3000,0,3)},
+ mal:t=>{for(const u of [0,.2])nota(t+u,150,.15,.35,'square',120)},
  toc:t=>{for(const u of [0,.17]){nota(t+u,340,.06,.5,'sine',190);soplo(t+u,.03,.35,1300,700,2)}},
  salva:t=>[523,659,784,1047].forEach((f,i)=>nota(t+i*.08,f,.2,.2)),
  empate:t=>{nota(t,220,.35,.3,'square',440);nota(t+.35,440,.35,.3,'square',180)},
