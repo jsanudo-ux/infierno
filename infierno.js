@@ -22,7 +22,7 @@ function reparte(S,seed){
 // Opciones: v manos que puede perder cada uno, e céntimos que pone cada uno, r cuántos cobran
 const OPC={v:[10,5,20],e:[0,100,200],r:[1,2]};
 const opciones=o=>Object.fromEntries(Object.entries(OPC).map(([k,l])=>[k,l.includes(o?.[k])?o[k]:l[0]]));
-function empieza(js,seed,o){o=opciones(o);const S={o,p:js.map(({id,name})=>({id,name,v:o.v,va:o.v,k:0,aus:false,fuera:0,st:{pasa:0,queda:0,toca:0,blo:0,as:0}})),d:Math.floor(azar(seed)()*js.length),h:0};reparte(S,seed+1);return S}
+function empieza(js,seed,o){o=opciones(o);const S={o,p:js.map(({id,name,f})=>({id,name,f,v:o.v,va:o.v,k:0,aus:false,fuera:0,st:{pasa:0,queda:0,toca:0,blo:0,as:0}})),d:Math.floor(azar(seed)()*js.length),h:0};reparte(S,seed+1);return S}
 function resuelve(S){
   const v=vivos(S);v.forEach(i=>{if(S.p[i].c.n===1)S.p[i].st.as++});const min=Math.min(...v.map(i=>S.p[i].c.n)),l=v.filter(i=>S.p[i].c.n===min);
   const quita=S.diablo?2:1;
