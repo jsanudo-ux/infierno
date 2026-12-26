@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),J=Infierno,BOTS=['Lola','Curro','Pili','Ma
 const nom=c=>(NOM[c.n]||c.n)+' de '+c.s,lanom=c=>(c.n===10?'la ':'el ')+nom(c),semilla=()=>Math.floor(Math.random()*2e9);
 const memo={},lee=k=>{try{return localStorage.getItem('infierno-'+k)??memo[k]??null}catch{return memo[k]??null}},guarda=(k,v)=>{memo[k]=v;try{localStorage.setItem('infierno-'+k,v)}catch{}};
 const MIRA=6000,TURNO=30000,AUSENTE=7000,DIABLO=2900;
-let S=null,yo=-1,red=null,sala=null,gente=[],T,priv='',msg='',desde=0,mira=0,tapado=0,rankDesde=0,marca={},conecta=true,elige=4,opc=J.opciones({e:100}),mandado='',susto=0,alza=0,gira=0;
+let S=null,yo=-1,red=null,sala=null,gente=[],T,priv='',msg='',desde=0,mira=0,tapado=0,rankDesde=0,marca={},conecta=true,elige=4,opc=J.opciones({e:100}),mandado='',susto=0,alza=0,gira=0,cambio=false;
 const id=lee('id')||Math.random().toString(36).slice(2,10);guarda('id',id);
 const ver=q=>{for(const k of ['inicio','sala','app'])$(k).hidden=k!==q};
 /* ---------- sucesos ---------- */
@@ -38,8 +38,12 @@ function suceso(e,vivo=true){
   if(o){cuenta(o);if(o.k!=='toque')desde=Date.now();
     if(o.k==='reparte'){mira=Date.now()+(red?MIRA:S.diablo?DIABLO:0);if(vivo&&S.diablo)susto=Date.now()+DIABLO}
     lado=!vivo?'':o.k==='pasa'?(o.r===yo?'izq':o.p===yo?'der':''):'';
-    // final de mano: se ve tu carta, salen todas boca abajo, se levantan de golpe y luego se sabe quién pierde
-    alza=S.f!=='turno'&&vivo&&o.k!=='reparte'?Date.now()+(lado||o.p===yo?1900:1000):0;gira=alza&&alza+2300;tapado=gira&&gira+3200;rankDesde=tapado&&tapado+(S.p.some(x=>x.fuera===S.h)?3700:2900);
+    const ya=Date.now();
+    if(o.k==='reparte')alza=gira=tapado=rankDesde=0;
+    // 1) han jugado todos menos el que reparte: levantan sus cartas y él decide viendo lo que tiene que superar
+    else if(S.f==='turno'&&S.t===S.d&&o.k!=='toque'){alza=vivo?ya+(lado||o.p===yo?1900:1000):1;gira=vivo?alza+2300:1;mira=vivo?gira+1100:1;tapado=rankDesde=0}
+    // 2) ya ha decidido: enseña la suya y se sabe quién pierde
+    else if(S.f!=='turno'){alza=vivo?ya:0;gira=vivo?ya+(o.k==='mazo'?2600:1900):0;tapado=vivo?gira+2000:0;rankDesde=tapado&&tapado+(S.p.some(x=>x.fuera===S.h)?3700:2900);cambio=o.k==='mazo'}
     if(S.f==='gana'&&!S.sumado){S.sumado=true;const eu=J.dinero(S);J.puntos(S).forEach((q,i)=>{const m=marca[S.p[i].id]??={name:S.p[i].name,pts:0,par:0,eur:0};m.pts+=q;m.par++;m.eur+=eu[i]});if(vivo&&S.g===yo&&S.o.e)setTimeout(llueve,Math.max(0,tapado+600-Date.now()))}}
   if(vivo)sigue();
 }
@@ -55,7 +59,7 @@ function sigue(){
   clearTimeout(T);
   if(red&&!S){pintaSala();return}
   if(!S)return;ver('app');pinta();const a=Date.now();
-  {const q=[alza,gira,tapado,rankDesde].find(x=>x>a);if(q){T=setTimeout(sigue,q-a+20);return}}
+  if(alza){const q=(S.f==='turno'?[alza,gira,mira]:[alza,gira,tapado,rankDesde]).find(x=>x>a);if(q){T=setTimeout(sigue,q-a+20);return}}
   if(S.f!=='turno')return;
   const p=S.t,h=S.h;
   if(!red&&a<mira){T=setTimeout(sigue,mira-a+20);return}
@@ -102,14 +106,15 @@ function llueve(){if(quieto()||!S||S.f!=='gana')return;$('lluvia').innerHTML=Arr
 const calor=v=>!v?0:v<=S.o.v*.3||v===1?1:v<=S.o.v*.6?2:3;
 /* ---------- levantar las cartas ---------- */
 let puesto='';
+const un=n=>(n===10?'una ':'un ')+(NOM[n]||n);
 function levanta(a){
-  const e=$('alza'),k=S.h+S.p[0].id+alza;
-  if(k!==puesto){puesto=k;e.className='';const l=S.p.map((_,i)=>i).filter(i=>S.p[i].c),n=l.length,W=e.clientWidth,H=e.clientHeight;let w=0,co=1;
+  const e=$('alza'),k=S.h+S.p[0].id+S.f+alza,ve=S.f==='turno',lis=ve?J.liston(S):0;
+  if(k!==puesto){puesto=k;e.className=ve?'':'fin2';const l=S.p.map((_,i)=>i).filter(i=>S.p[i].c),n=l.length,W=e.clientWidth,H=e.clientHeight;let w=0,co=1;
     for(let c=1;c<=n;c++){const f=Math.ceil(n/c),x=Math.min((W-12*(c-1))/c,((H-8*(f-1))/f-26)*5/7.6);if(x>w){w=x;co=c}}
     e.style.setProperty('--w',Math.floor(Math.min(w*.97,190))+'px');e.style.gridTemplateColumns=`repeat(${co*2},auto)`;const sobra=n%co;
-    e.innerHTML=l.map((i,j)=>{const x=S.p[i],p=S.pierden.includes(i);return `<div class="lv ${p?'pi':''} ${x.fuera===S.h?'fin':''}" style="animation-delay:${j*70}ms;grid-column:${sobra&&j===n-sobra?co-sobra+1:'auto'}/span 2"><div class="dos">${carta(null,'d')}${carta(x.c,'f')}</div><b data-m=" ${p&&!S.repite?'−'+(x.va-x.v):''}">${esc(quien(i))}</b></div>`}).join('');
+    e.innerHTML=l.map((i,j)=>{const x=S.p[i],p=S.pierden.includes(i),d=i===S.d,abierta=ve?d&&i===yo:!d||(i===yo&&!cambio);return `<div class="lv ${ve&&d?'dl':''} ${abierta?'ya':''} ${!ve&&d&&cambio?'nueva':''} ${ve&&!d&&x.c.n===lis?'min':''} ${p?'pi':''} ${x.fuera===S.h?'fin':''}" style="animation-delay:${ve?j*70:0}ms;grid-column:${sobra&&j===n-sobra?co-sobra+1:'auto'}/span 2"><div class="dos">${carta(null,'d')}${carta(x.c,'f')}</div><b data-m=" ${p&&!S.repite?'−'+(x.va-x.v):''}">${esc(quien(i))}</b></div>`}).join('');
     void e.offsetWidth}
-  e.classList.toggle('gira',a>=gira);e.classList.toggle('sabe',a>=tapado);
+  e.classList.toggle('gira',a>=gira);e.classList.toggle('sabe',!ve&&a>=tapado);
 }
 $('alza').onclick=()=>{if(S&&S.f!=='turno'&&Date.now()>=tapado){rankDesde=0;alza=0;sigue()}};
 function clasifica(){
@@ -129,14 +134,14 @@ let pint='',barra='';
 function pinta(){
   const a=Date.now(),cubre=tapado>a,fin=S.f!=='turno'&&!cubre,y=yo<0?null:S.p[yo],mio=S.f==='turno'&&S.t===yo,esp=mio&&a<mira,b=mio&&J.bloq(S,yo);
   pon(y?.c,fin&&S.pierden.includes(yo)?'lose':'',y?.c?nom(y.c)+S.h:'fuera');
-  const rk=S.f!=='turno'&&a>=rankDesde,kr=rk?S.f+S.h+'/'+(S.p[0].id)+yo:'';const al=S.f!=='turno'&&alza&&a>=alza&&!rk;$('mia').hidden=rk||al;$('alza').hidden=!al;$('app').classList.toggle('lev',!!al);if(al)levanta(a);$('rank').hidden=!rk;if(kr!==pint){pint=kr;$('rank').innerHTML=rk?clasifica():'';$('rank').scrollTop=0}
+  const rk=S.f!=='turno'&&a>=rankDesde,kr=rk?S.f+S.h+'/'+(S.p[0].id)+yo:'';const al=alza&&a>=alza&&!rk,ve=al&&S.f==='turno',lis=ve?J.liston(S):0,mc=ve&&yo===S.d?y.c.n:0;$('mia').hidden=rk||al;$('alza').hidden=!al;$('app').classList.toggle('lev',!!al&&S.d!==yo);if(al)levanta(a);$('rank').hidden=!rk;if(kr!==pint){pint=kr;$('rank').innerHTML=rk?clasifica():'';$('rank').scrollTop=0}
   $('yo').innerHTML=y?vidas(cubre?y.va:y.v):'';
   $('diablo').hidden=susto<=a||S.f!=='turno';$('app').classList.toggle('dia',!!S.diablo&&S.f!=='gana');
   $('mesa').textContent=[S.f==='gana'&&!cubre?'':S.diablo?'¡Mano del diablo!':'A '+S.o.v+' manos',S.o.e?'Bote: '+euros(J.bote(S)):''].filter(Boolean).join(' · ');
-  $('msg').textContent=!conecta&&red?'Sin conexión. Reconectando…':fin?final():S.f==='turno'&&a<mira?(S.d===yo?'Repartes tú.':S.p[S.d].name+' reparte.'):al?(a<gira?'¡Arriba las cartas!':'¿Quién tiene la más baja?'):mio?'Te toca':msg+(S.f==='turno'&&red&&!cubre?' Juega '+S.p[S.t].name+'.':'');
+  $('msg').textContent=!conecta&&red?'Sin conexión. Reconectando…':fin?final():S.f==='turno'&&a<mira&&!al?(S.d===yo?'Repartes tú.':S.p[S.d].name+' reparte.'):ve?(a<gira?'¡Arriba las cartas!':lis===12?'Todos tienen rey: '+(yo===S.d?'como mucho empatas.':S.p[S.d].name+' como mucho empata.'):(yo===S.d?'Tienes':S.p[S.d].name+' tiene')+' que superar '+un(lis)+'.'):al?(a<gira?msg:(S.d===yo?'¿Te has salvado?':'¿Se ha salvado?')):mio?'Te toca':msg+(S.f==='turno'&&red&&!cubre?' Juega '+S.p[S.t].name+'.':'');
   $('mia').classList.toggle('toque',b&&!esp);
   const puede=J.puedeTocar(S,yo);
-  $('priv').textContent=fin?(yo>=0&&y.fuera===S.h?'¡Al fuego! Has perdido todas tus manos.':S.f==='gana'?'Se han repartido '+S.h+' veces.':''):!y?'La partida ya había empezado. Entras en la siguiente.':!y.c?'Estás fuera. Puedes esperar a ver quién gana.':puede?'Tienes un rey. Toca a '+S.p[J.izq(S,yo)].name+' antes de que juegue.':a<mira&&!cubre?(priv||'Mira tu carta. Empieza '+quien(S.t,false)+'.'):b?'Te han tocado con la pierna: no puedes pasarla. Disimula.':mio?(priv||(S.d===yo?'Repartes tú: puedes cambiarla por una del mazo.':'Quédatela o deslízala a la derecha.')):al?'':priv;
+  $('priv').textContent=fin?(yo>=0&&y.fuera===S.h?'¡Al fuego! Has perdido todas tus manos.':S.f==='gana'?'Se han repartido '+S.h+' veces.':''):!y?'La partida ya había empezado. Entras en la siguiente.':!y.c?'Estás fuera. Puedes esperar a ver quién gana.':ve?(a<gira?'':yo!==S.d?'Puede quedarse su carta o cambiarla con el mazo.':mc>lis?'Tienes '+un(mc)+': estás a salvo.':mc===lis?'Tienes '+un(mc)+': si empatas, pierdes también.':'Tienes '+un(mc)+': si te la quedas, pierdes.'):al?'':puede?'Tienes un rey. Toca a '+S.p[J.izq(S,yo)].name+' antes de que juegue.':a<mira&&!cubre?(priv||'Mira tu carta. Empieza '+quien(S.t,false)+'.'):b?'Te han tocado con la pierna: no puedes pasarla. Disimula.':mio?(priv||'Quédatela o deslízala a la derecha.'):priv;
   const B=[],ya=mandado===S.h+'/'+yo;
   if(mio&&!esp&&!cubre)B.push(['Me la quedo',()=>juega(false),'sun',ya],[S.d===yo?'Cambio con el mazo':'La paso a '+S.p[J.der(S,yo)].name,()=>juega(true),'',b||ya]);
   else if(puede)B.push(['Tocar a '+S.p[J.izq(S,yo)].name,toca,'sun']);

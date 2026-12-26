@@ -58,6 +58,8 @@ function dinero(S){
   if(S.o.r===2&&S.p.length>2){const K=Math.max(...S.p.map(x=>x.k)),s=S.p.map((_,i)=>i).filter(i=>i!==S.g&&S.p[i].k===K),c=Math.floor(b*.3/s.length/10)*10;s.forEach(i=>{n[i]+=c;b-=c})}
   n[S.g]+=b;return n;
 }
-const maquina=(S,p)=>!S.p[p].ok&&S.p[p].c.n<(Math.random()<.5?5:6);
-return {nombre:'Infierno',min:2,max:12,empieza,aplica,vivos,der,izq,bloq,puedeTocar,maquina,puntos,opciones,OPC,bote,dinero};
+// Lo que tiene que superar el que reparte: la más baja de los demás (si empata, también pierde)
+const liston=S=>Math.min(...vivos(S).filter(i=>i!==S.d).map(i=>S.p[i].c.n));
+const maquina=(S,p)=>p===S.d?S.p[p].c.n<=liston(S):!S.p[p].ok&&S.p[p].c.n<(Math.random()<.5?5:6);
+return {nombre:'Infierno',min:2,max:12,empieza,aplica,vivos,der,izq,bloq,puedeTocar,maquina,liston,puntos,opciones,OPC,bote,dinero};
 })();

@@ -52,8 +52,9 @@ header h1{font-size:28px;color:var(--sun);margin-right:auto}header button{font-s
 #alza{margin:6px 12px 12px;display:grid;place-content:center;justify-items:center;gap:8px 12px;touch-action:manipulation}
 .lv{width:var(--w);display:grid;justify-items:center;animation:pone .34s both cubic-bezier(.3,1.3,.5,1)}@keyframes pone{from{transform:translateY(-55vh) rotate(-14deg);opacity:0}}
 .lv .dos{display:grid;width:100%;transition:opacity .45s,filter .45s}.lv .c{grid-area:1/1;width:100%;box-shadow:0 5px 14px #0009}.lv .f{transform:scaleX(0)}
-#alza:not(.gira) .dos{animation:tiembla .16s .75s infinite alternate}@keyframes tiembla{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
-#alza.gira .d{transform:scaleX(0);transition:transform .17s ease-in}#alza.gira .f{transform:none;transition:transform .3s .17s cubic-bezier(.3,1.7,.5,1)}
+#alza:not(.gira) .lv:not(.ya) .dos{animation:tiembla .16s .75s infinite alternate}@keyframes tiembla{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+#alza.gira .lv:not(.dl) .d{transform:scaleX(0);transition:transform .17s ease-in}#alza.gira .lv:not(.dl) .f{transform:none;transition:transform .3s .17s cubic-bezier(.3,1.7,.5,1)}#alza .ya .d{transform:scaleX(0)!important}#alza .ya .f{transform:none!important}
+#alza.gira .min .c{box-shadow:0 0 0 3px var(--sun)}#alza.gira .min b{color:var(--sun)}#alza.gira .dl .dos{animation:late .8s infinite alternate ease-in-out}@keyframes late{to{transform:scale(1.05)}}#alza.fin2 .lv{animation:none}#alza.fin2 .lv.nueva{animation:pone .5s both}
 .lv b{font-size:16px;line-height:24px;height:24px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #alza.sabe .dos{opacity:.36;filter:saturate(.35)}#alza.sabe .pi .dos{opacity:1;filter:none;animation:golpe .75s both}#alza.sabe .pi .c{box-shadow:0 0 0 3px var(--sun),0 -4px 34px 8px #ff7a1a}
 @keyframes golpe{0%{transform:none}25%{transform:scale(1.13) rotate(-5deg)}50%{transform:scale(1.13) rotate(5deg)}75%{transform:scale(1.13) rotate(-3deg)}100%{transform:none}}
@@ -85,7 +86,7 @@ dialog button{width:100%;background:var(--rojo);color:#fff}dialog button+button{
 <li>Elegís a cuántas manos se juega: 5, 10 o 20. A 10 manos, quien pierde 10 está fuera.</li>
 <li>Cada uno recibe una carta.</li>
 <li>Por turno, hacia la derecha, cada uno se la queda o se la cambia al de su derecha. Puedes pasarla con el botón o deslizando la carta a la derecha.</li>
-<li>El que reparte juega el último y puede cambiarla por una del mazo.</li>
+<li>El que reparte juega el último. Los demás levantan sus cartas y él ve qué número tiene que superar. Entonces decide: se queda la suya o la cambia por una del mazo.</li>
 <li>Si tienes un rey, puedes tocar en secreto al de tu izquierda antes de que juegue: no podrá pasarte su carta y los demás no se enteran. Si te despistas, te quedas sin rey.</li>
 <li>Pierde la mano la carta más baja. El as es la peor y el rey la mejor. El palo no cuenta.</li>
 <li>Si empatan en la más baja, pierden todos los empatados. Si eso dejara la mesa vacía, la mano se repite.</li>
@@ -95,5 +96,5 @@ dialog button{width:100%;background:var(--rojo);color:#fff}dialog button+button{
 <li>El bote es para el ganador. Si elegís repartirlo, el segundo se lleva el 30 %, y si hay varios segundos se lo dividen. Con dos jugadores va entero al primero.</li>
 <li>El juego solo lleva las cuentas. El dinero os lo dais en mano.</li>
 <li>Sin dinero se juega a puntos: uno por partida, más otro por cada jugador que cae antes que tú.</li></ul><button id="cR">Volver</button></dialog>
-<script src="config.js"></script><script src="qrcode.js"></script><script src="baraja.js"></script><script src="infierno.js"></script><script src="red.js"></script><script src="app.js"></script>
+<script src="config.js?v=1798291383"></script><script src="qrcode.js?v=1798291383"></script><script src="baraja.js?v=1798291383"></script><script src="infierno.js?v=1798291383"></script><script src="red.js?v=1798291383"></script><script src="app.js?v=1798291383"></script>
 </body></html>
