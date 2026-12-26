@@ -114,7 +114,7 @@ function levanta(a){
   if(k!==puesto){puesto=k;e.className=ve?'':'fin2';const l=S.p.map((_,i)=>i).filter(i=>S.p[i].c),n=l.length,W=e.clientWidth,H=e.clientHeight;let w=0,co=1;
     for(let c=1;c<=n;c++){const f=Math.ceil(n/c),x=Math.min((W-12*(c-1))/c,((H-8*(f-1))/f-26)*5/7.6);if(x>w){w=x;co=c}}
     e.style.setProperty('--w',Math.floor(Math.min(w*.97,190))+'px');e.style.gridTemplateColumns=`repeat(${co*2},auto)`;const sobra=n%co;
-    e.innerHTML=l.map((i,j)=>{const x=S.p[i],p=S.pierden.includes(i),d=i===S.d,abierta=ve?d&&i===yo:!d||(i===yo&&!cambio);return `<div class="lv ${ve&&d?'dl':''} ${abierta?'ya':''} ${!ve&&d&&cambio?'nueva':''} ${ve&&!d&&x.c.n===lis?'min':''} ${p?'pi':''} ${x.fuera===S.h?'fin':''}" style="animation-delay:${ve?j*70:0}ms;grid-column:${sobra&&j===n-sobra?co-sobra+1:'auto'}/span 2"><div class="dos">${carta(null,'d')}${carta(x.c,'f')}</div><b data-m=" ${p&&!S.repite?'−'+(x.va-x.v):''}">${esc(quien(i))}</b></div>`}).join('');
+    e.innerHTML=l.map((i,j)=>{const x=S.p[i],p=S.pierden.includes(i),d=i===S.d,abierta=ve?d&&i===yo:!d||(i===yo&&!cambio);return `<div class="lv ${ve&&d?'dl':''} ${abierta?'ya':''} ${!ve&&d&&cambio?'nueva':''} ${ve&&!d&&x.c.n===lis?'min':''} ${p?'pi':''} ${x.fuera===S.h?'fin':''}" style="animation-delay:${ve?j*70:0}ms;grid-column:${sobra&&j===n-sobra?co-sobra+1:'auto'}/span 2"><div class="dos">${carta(null,'d')}${carta(x.c,'f')}</div><b data-m=" ${p&&!S.repite?'−'+(x.va-x.v):''}">${d?'<svg aria-hidden="true"><use href="#mz"/></svg>':''}${esc(quien(i))}</b></div>`}).join('');
     void e.offsetWidth}
   e.classList.toggle('gira',a>=gira);e.classList.toggle('sabe',!ve&&a>=tapado);
 }
@@ -139,6 +139,7 @@ function pinta(){
   const rk=S.f!=='turno'&&a>=rankDesde,kr=rk?S.f+S.h+'/'+(S.p[0].id)+yo:'';const al=alza&&a>=alza&&!rk,ve=al&&S.f==='turno',lis=ve?J.liston(S):0,mc=ve&&yo===S.d?y.c.n:0;$('mia').hidden=rk||al;$('alza').hidden=!al;$('app').classList.toggle('lev',!!al&&S.d!==yo);if(al)levanta(a);$('rank').hidden=!rk;if(kr!==pint){pint=kr;$('rank').innerHTML=rk?clasifica():'';$('rank').scrollTop=0}
   $('yo').innerHTML=y?vidas(cubre?y.va:y.v):'';
   $('diablo').hidden=susto<=a||S.f!=='turno';$('app').classList.toggle('dia',!!S.diablo&&S.f!=='gana');
+  $('mazo').hidden=S.f==='gana'&&!cubre;$('mazo').className=S.d===yo?'mio':'';$('mazo').lastChild.textContent=S.d===yo?'Repartes tú: tienes el mazo':S.p[S.d].name+' reparte y tiene el mazo';
   $('mesa').textContent=[S.f==='gana'&&!cubre?'':S.diablo?'¡Mano del diablo!':'A '+S.o.v+' manos',S.o.e?'Bote: '+euros(J.bote(S)):''].filter(Boolean).join(' · ');
   $('msg').textContent=!conecta&&red?'Sin conexión. Reconectando…':fin?final():S.f==='turno'&&a<mira&&!al?(S.d===yo?'Repartes tú.':S.p[S.d].name+' reparte.'):ve?(a<gira?'¡Arriba las cartas!':lis===12?'Todos tienen rey: '+(yo===S.d?'como mucho empatas.':S.p[S.d].name+' como mucho empata.'):(yo===S.d?'Tienes':S.p[S.d].name+' tiene')+' que superar '+un(lis)+'.'):al?(a<gira?msg:(S.d===yo?'¿Te has salvado?':'¿Se ha salvado?')):mio?'Te toca':msg+(S.f==='turno'&&red&&!cubre?' Juega '+S.p[S.t].name+'.':'');
   $('mia').classList.toggle('toque',b&&!esp);
